@@ -1,0 +1,1900 @@
+{% extends "base.html" %}
+
+{% block title %}Audio Comic Reader - {{ filename }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --text-primary: #2d3748;
+        --text-secondary: #718096;
+        --text-muted: #a0aec0;
+        --background: #fefefe;
+        --surface: #f7fafc;
+        --border: #e2e8f0;
+        --border-light: #f1f5f9;
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+        --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+        --radius: 12px;
+        --radius-lg: 16px;
+        --accent: #4f46e5;
+        --accent-light: #6366f1;
+        --accent-orange: #f59e0b;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        background: var(--background);
+        color: var(--text-primary);
+        line-height: 1.6;
+        font-size: 15px;
+    }
+
+    /* Minimal Typography */
+    h1, h2, h3, h4, h5, h6 {
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        margin-bottom: 0.75rem;
+        color: var(--text-primary);
+    }
+
+    h3 { font-size: 1.125rem; }
+    h4 { font-size: 1rem; }
+    h5 { font-size: 0.9rem; }
+    h6 { font-size: 0.85rem; }
+
+    /* Clean Reader Layout */
+    .reader-container {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--background);
+    }
+
+    /* Clean Header */
+    .reader-header {
+        background: var(--background);
+        border-bottom: 1px solid var(--border);
+        padding: 1rem 0;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .reader-header .container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .header-left {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .comic-title {
+        color: var(--text-primary);
+        font-size: 1.25rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .comic-title i {
+        color: var(--accent-orange);
+        font-size: 1.125rem;
+    }
+
+    .session-info {
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        background: var(--surface);
+        padding: 0.5rem 0.75rem;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+    }
+
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .status-indicator {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: var(--radius);
+        font-size: 0.875rem;
+        font-weight: 500;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+    }
+
+    .status-indicator i {
+        font-size: 0.875rem;
+    }
+
+    .status-ready { color: #059669; }
+    .status-loading { color: var(--text-secondary); }
+    .status-playing { color: var(--accent-orange); }
+
+    .page-progress-container {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5rem;
+    }
+
+    .page-info {
+        color: var(--text-secondary);
+        font-weight: 500;
+        font-size: 0.875rem;
+    }
+
+    .progress-bar {
+        width: 150px;
+        height: 4px;
+        background: var(--border-light);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: var(--accent-orange);
+        border-radius: 2px;
+        transition: width 0.3s ease;
+    }
+
+    /* Main Content Area */
+    .reader-content {
+        flex: 1;
+        display: flex;
+        gap: 1.5rem;
+        padding: 1.5rem 0;
+    }
+
+    .content-main {
+        flex: 1;
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    /* Clean Comic Viewer */
+    .comic-viewer {
+        background: var(--background);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-md);
+        border: 1px solid var(--border);
+    }
+
+    .comic-page {
+        width: 100%;
+        max-height: 70vh;
+        object-fit: contain;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .panel-overlays {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+    }
+
+    .panel-overlay {
+        position: absolute;
+        border: 2px solid var(--text-secondary);
+        border-radius: var(--radius);
+        background: rgba(107, 114, 128, 0.1);
+        transition: all 0.2s ease;
+        cursor: pointer;
+        pointer-events: auto;
+    }
+
+    .panel-overlay:hover {
+        background: rgba(107, 114, 128, 0.15);
+        border-color: var(--accent-orange);
+    }
+
+    .panel-overlay.active {
+        border-color: var(--accent-orange);
+        background: rgba(245, 158, 11, 0.1);
+    }
+
+    /* Minimal Control Panel */
+    .control-panel {
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .control-section {
+        margin-bottom: 2rem;
+    }
+
+    .control-section:last-child {
+        margin-bottom: 0;
+    }
+
+    .section-title {
+        color: var(--text-primary);
+        font-size: 1rem;
+        font-weight: 500;
+        margin-bottom: 1.25rem;
+        letter-spacing: -0.01em;
+    }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.25rem;
+    }
+
+    .ai-indicator {
+        background: var(--accent);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    /* Minimal Buttons */
+    .control-buttons {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: var(--radius);
+        font-weight: 500;
+        font-size: 0.875rem;
+        border: 1px solid var(--border);
+        cursor: pointer;
+        transition: all 0.15s ease;
+        background: var(--background);
+        color: var(--text-primary);
+        text-decoration: none;
+    }
+
+    .btn:hover {
+        background: var(--surface);
+        transform: translateY(-1px);
+    }
+
+    .btn-outline {
+        background: var(--background);
+        color: var(--text-secondary);
+        border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+        background: var(--surface);
+        color: var(--text-primary);
+        border-color: var(--text-secondary);
+    }
+
+    .btn-primary {
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+        background: var(--accent-light);
+        border-color: var(--accent-light);
+    }
+
+    .btn-secondary {
+        background: var(--text-secondary);
+        color: white;
+        border-color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: var(--text-primary);
+        border-color: var(--text-primary);
+    }
+
+    .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    /* Minimal Preferences */
+    .preferences-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+
+    .preference-group {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .preference-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        cursor: pointer;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        position: relative;
+    }
+
+    .preference-item input {
+        position: absolute;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .checkmark, .radiomark {
+        width: 18px;
+        height: 18px;
+        background: var(--background);
+        border: 2px solid var(--border);
+        border-radius: 4px;
+        transition: all 0.15s ease;
+        position: relative;
+    }
+
+    .radiomark {
+        border-radius: 50%;
+    }
+
+    .preference-item:hover .checkmark,
+    .preference-item:hover .radiomark {
+        border-color: var(--accent);
+    }
+
+    .preference-item input:checked ~ .checkmark,
+    .preference-item input:checked ~ .radiomark {
+        background: var(--accent);
+        border-color: var(--accent);
+    }
+
+    .preference-item input:checked ~ .checkmark::after {
+        content: '';
+        position: absolute;
+        left: 5px;
+        top: 2px;
+        width: 4px;
+        height: 8px;
+        border: solid white;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+    }
+
+    .preference-item input:checked ~ .radiomark::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: white;
+        transform: translate(-50%, -50%);
+    }
+
+    /* Professional Audio Player */
+    .audio-player {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: var(--shadow-medium);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(20px);
+        margin-top: 2rem;
+    }
+
+    .audio-controls {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .play-btn {
+        width: 4rem;
+        height: 4rem;
+        border-radius: 50%;
+        background: var(--accent-orange);
+        border: none;
+        color: white;
+        font-size: 1.5rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: var(--shadow-md);
+    }
+
+    .play-btn:hover {
+        transform: scale(1.1);
+        background: #d97706;
+        box-shadow: var(--shadow-lg);
+    }
+
+    .audio-info {
+        flex: 1;
+        color: var(--text-primary);
+    }
+
+    .audio-title {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        color: var(--text-primary);
+    }
+
+    /* Minimal Voice Controls */
+    .voice-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .control-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+
+    .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .control-label {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+    }
+
+    .control-select {
+        padding: 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--background);
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        transition: all 0.15s ease;
+    }
+
+    .control-select:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .control-slider {
+        width: 100%;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--border-light);
+        outline: none;
+        appearance: none;
+        cursor: pointer;
+    }
+
+    .control-slider::-webkit-slider-thumb {
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--accent);
+        cursor: pointer;
+        border: 2px solid white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .control-slider::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--accent);
+        cursor: pointer;
+        border: 2px solid white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    @media (max-width: 768px) {
+        .preferences-grid,
+        .control-row {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .control-buttons {
+            flex-direction: column;
+        }
+        
+        .control-panel {
+            padding: 1.5rem;
+        }
+    }
+
+    .audio-status {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+    }
+
+    .volume-control {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: var(--text-primary);
+    }
+
+    .volume-slider {
+        width: 100px;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 2px;
+        outline: none;
+        cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        background: var(--accent-color);
+        border-radius: 50%;
+        cursor: pointer;
+    }
+
+    /* Professional Panel Info */
+    .panel-info {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: var(--shadow-medium);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(20px);
+        margin-top: 2rem;
+        display: none;
+    }
+
+    .panel-info h6 {
+        color: var(--text-light);
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .panel-info h6 i {
+        color: var(--accent-color);
+    }
+
+    .panel-text {
+        background: rgba(52, 152, 219, 0.1);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border-left: 4px solid var(--accent-color);
+        font-style: italic;
+        color: var(--text-light);
+        margin-bottom: 1.5rem;
+        line-height: 1.7;
+    }
+
+    .panel-description {
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        line-height: 1.6;
+    }
+
+    .voice-info {
+        background: rgba(39, 174, 96, 0.1);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        color: var(--success-color);
+        font-weight: 500;
+        font-size: 0.875rem;
+        display: inline-block;
+    }
+
+    /* Professional Loading States */
+    .loading-spinner {
+        display: inline-block;
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 3px solid rgba(52, 152, 219, 0.3);
+        border-radius: 50%;
+        border-top-color: var(--accent-color);
+        animation: spin 1s ease-in-out infinite;
+        margin-right: 0.75rem;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Professional Alerts */
+    .alert {
+        position: fixed;
+        top: 2rem;
+        right: 2rem;
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 500;
+        z-index: 1000;
+        max-width: 400px;
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        animation: slideIn 0.3s ease;
+    }
+
+    .alert-success {
+        background: rgba(39, 174, 96, 0.9);
+        color: white;
+    }
+
+    .alert-warning {
+        background: rgba(243, 156, 18, 0.9);
+        color: white;
+    }
+
+    .alert-danger {
+        background: rgba(231, 76, 60, 0.9);
+        color: white;
+    }
+
+    .alert-info {
+        background: rgba(52, 152, 219, 0.9);
+        color: white;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1200px) {
+        .reader-content {
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .content-main {
+            max-width: 100%;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .reader-header .container {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        
+        .header-right {
+            width: 100%;
+            justify-content: space-between;
+        }
+        
+        .comic-viewer {
+            padding: 1rem;
+        }
+        
+        .control-panel {
+            padding: 1.5rem;
+        }
+        
+        .audio-player {
+            padding: 1.5rem;
+        }
+        
+        .btn {
+            padding: 0.75rem 1.25rem;
+            font-size: 0.8rem;
+        }
+        
+        .play-btn {
+            width: 3.5rem;
+            height: 3.5rem;
+            font-size: 1.25rem;
+        }
+    }
+
+    /* Smooth transitions */
+    * {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--accent-color);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--primary-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="reader-container">
+    <!-- Professional Header -->
+    <header class="reader-header">
+        <div class="container">
+            <div class="header-left">
+                <div class="comic-title">
+                    <i class="fas fa-book-open"></i>
+                    {{ filename }}
+                </div>
+                <div class="session-info">
+                    Session: {{ session_id[:8] }}...
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="status-indicator status-ready">
+                    <i class="fas fa-check-circle"></i>
+                    Ready
+                </div>
+                <div class="page-progress-container">
+                    <div class="page-info">
+                        Page <span id="currentPageNum">1</span> of {{ total_pages }}
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="pageProgress" style="width: 0%"></div>
+                    </div>
+                    <div class="preload-status" id="preloadStatus" style="display: none; font-size: 0.75rem; color: var(--text-muted);">
+                        <i class="fas fa-rocket"></i> <span id="preloadText">Preloading...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="reader-content">
+        <div class="content-main">
+
+
+            <!-- Immersive Comic Viewer -->
+            <div class="comic-viewer" id="comicViewer">
+                <img id="comicPage" class="comic-page" src="" alt="Comic Page">
+                <div id="panelOverlays" class="panel-overlays"></div>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="control-section">
+                    <h5 class="section-title">Reading Controls</h5>
+                    <div class="control-buttons">
+                        <button class="btn btn-outline" onclick="previousPage()" id="prevPageBtn">
+                            Previous
+                        </button>
+                        <button class="btn btn-outline" onclick="nextPage()" id="nextPageBtn">
+                            Next
+                        </button>
+                        <button class="btn btn-primary" onclick="analyzePage()" id="analyzeBtn">
+                            Analyze Page
+                        </button>
+                        <button class="btn btn-secondary" onclick="generatePageSummary()">
+                            Page Summary
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h5 class="section-title">Reading Preferences</h5>
+                    <div class="preferences-grid">
+                        <div class="preference-group">
+                            <label class="preference-item">
+                                <input type="checkbox" id="autoPlaySwitch" checked>
+                                <span class="checkmark"></span>
+                                Auto-play audio
+                            </label>
+                            <label class="preference-item">
+                                <input type="checkbox" id="autoAdvanceSwitch" checked>
+                                <span class="checkmark"></span>
+                                Auto-advance panels
+                            </label>
+                        </div>
+                        <div class="preference-group">
+                            <label class="preference-item">
+                                <input type="checkbox" id="bgMusicSwitch" checked>
+                                <span class="checkmark"></span>
+                                Background music
+                            </label>
+                            <label class="preference-item">
+                                <input type="radio" name="readingMode" value="panel" checked>
+                                <span class="radiomark"></span>
+                                Panel by panel
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <div class="section-header">
+                        <h5 class="section-title">Voice Customization</h5>
+                        <span class="ai-indicator" id="autoDetectedIndicator" style="display: none;">
+                            AI Auto-detected
+                        </span>
+                    </div>
+                    <div class="voice-controls">
+                        <div class="control-row">
+                            <div class="control-group">
+                                <label class="control-label">Voice</label>
+                                <select class="control-select" id="voiceSelect">
+                                    <option value="">Auto-select</option>
+                                    <!-- Voice options will be loaded dynamically -->
+                                </select>
+                            </div>
+                            <div class="control-group">
+                                <label class="control-label">Style</label>
+                                <select class="control-select" id="voiceStyleSelect">
+                                    <option value="Default">Default</option>
+                                    <option value="Angry">Angry</option>
+                                    <option value="Sad">Sad</option>
+                                    <option value="Promotional">Upbeat</option>
+                                    <option value="Newscast">Newscast</option>
+                                    <option value="Conversational">Conversational</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="control-row">
+                            <div class="control-group">
+                                <label class="control-label">Speed: <span id="speedValue">0</span></label>
+                                <input type="range" class="control-slider" id="speedSlider" min="-50" max="50" value="0">
+                            </div>
+                            <div class="control-group">
+                                <label class="control-label">Pitch: <span id="pitchValue">0</span></label>
+                                <input type="range" class="control-slider" id="pitchSlider" min="-50" max="50" value="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Professional Audio Player -->
+            <div class="audio-player">
+                <div class="audio-controls">
+                    <button class="play-btn" onclick="togglePlayback()" id="playBtn">
+                        <i class="fas fa-play" id="playIcon"></i>
+                    </button>
+                    <div class="audio-info">
+                        <div class="audio-title" id="audioTitle">No audio loaded</div>
+                        <div class="audio-status" id="audioStatus">Ready to play</div>
+                    </div>
+                    <div class="volume-control">
+                        <i class="fas fa-volume-up"></i>
+                        <input type="range" class="volume-slider" id="volumeControl" min="0" max="100" value="80">
+                    </div>
+                </div>
+                <audio id="audioPlayer" controls style="width: 100%; border-radius: 8px; background: rgba(255, 255, 255, 0.1);">
+                    Your browser does not support the audio element.
+                </audio>
+            </div>
+
+            <!-- Professional Panel Info -->
+            <div class="panel-info" id="panelInfo">
+                <h6>
+                    <i class="fas fa-info-circle"></i>
+                    Panel Information
+                </h6>
+                <div class="panel-text" id="panelText">
+                    No text in this panel.
+                </div>
+                <div class="panel-description" id="panelDescription">
+                    No description available.
+                </div>
+                <div class="voice-info" id="voiceInfo">
+                    Voice: Auto-detected
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Background Music (Hidden) -->
+<audio id="bgMusic" loop preload="auto" style="display: none;">
+    <source src="/static/background.mp3" type="audio/mpeg">
+    Your browser does not support the audio element.
+</audio>
+
+<!-- Professional Session Info Modal -->
+<div class="modal fade" id="sessionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: rgba(44, 62, 80, 0.95); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px;">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+                <h5 class="modal-title text-light">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Session Information
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-light" id="sessionModalBody">
+                <!-- Session info will be loaded here -->
+            </div>
+            <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Global variables
+    const sessionId = "{{ session_id }}";
+    const totalPages = parseInt("{{ total_pages }}");
+    let currentPage = 0;
+    let currentPanel = 0;
+    let panels = [];
+    let currentAudioUrl = null;
+    let autoPlay = true;
+    let autoAdvance = true;
+    let isPlaying = false;
+    let autoAdvanceTimeout = null;
+    let readingMode = 'panel';
+    let voices = []; // Store loaded voices for style updates
+
+    // Initialize the reader
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeReader();
+        setupEventListeners();
+        loadSessionInfo();
+        loadVoices();
+        loadFirstPage();
+        updateVoiceInfo();
+        
+        // Set up periodic preload status checks
+        setInterval(checkPreloadStatus, 3000); // Check every 3 seconds
+    });
+
+    function initializeReader() {
+        // Set up reading mode listeners
+        document.querySelectorAll('input[name="readingMode"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                readingMode = this.value;
+                updateReadingMode();
+            });
+        });
+
+        // Set up auto-play listeners
+        const autoPlaySwitch = document.getElementById('autoPlaySwitch');
+        if (autoPlaySwitch) {
+            autoPlaySwitch.addEventListener('change', function() {
+                autoPlay = this.checked;
+            });
+        }
+
+        const autoAdvanceSwitch = document.getElementById('autoAdvanceSwitch');
+        if (autoAdvanceSwitch) {
+            autoAdvanceSwitch.addEventListener('change', function() {
+                autoAdvance = this.checked;
+            });
+        }
+
+        // Set up background music listener
+        const bgMusicSwitch = document.getElementById('bgMusicSwitch');
+        if (bgMusicSwitch) {
+            bgMusicSwitch.addEventListener('change', function() {
+                toggleBackgroundMusic(this.checked);
+            });
+        }
+
+        // Set up audio player listeners
+        const audioPlayer = document.getElementById('audioPlayer');
+        if (audioPlayer) {
+            // Store the main ended handler for reuse
+            window.mainAudioEndedHandler = function() {
+                // Don't handle auto-advance if we're playing a sequence
+                if (isPlayingSequence) {
+                    return; // Let the sequence handler take control
+                }
+                
+                // Call the main audio ended handler
+                handleAudioEnded();
+                
+                // Then handle auto-advance if enabled
+                if (autoAdvance) {
+                    if (readingMode === 'panel') {
+                        nextPanel();
+                    } else {
+                        nextPage();
+                    }
+                }
+            };
+            
+            audioPlayer.addEventListener('ended', window.mainAudioEndedHandler);
+        }
+
+        // Set up volume controls
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeControl = document.getElementById('volumeControl');
+        if (volumeSlider) {
+            volumeSlider.addEventListener('input', function() {
+                const volume = this.value / 100;
+                if (audioPlayer) audioPlayer.volume = volume;
+                if (volumeControl) volumeControl.value = this.value;
+            });
+        }
+        if (volumeControl) {
+            volumeControl.addEventListener('input', function() {
+                const volume = this.value / 100;
+                if (audioPlayer) audioPlayer.volume = volume;
+                if (volumeSlider) volumeSlider.value = this.value;
+            });
+        }
+
+        // Initialize background music
+        initializeBackgroundMusic();
+
+        // Set up voice customization listeners
+        document.getElementById('speedSlider').addEventListener('input', (e) => {
+            document.getElementById('speedValue').textContent = e.target.value;
+        });
+        document.getElementById('pitchSlider').addEventListener('input', (e) => {
+            document.getElementById('pitchValue').textContent = e.target.value;
+        });
+    }
+
+    function initializeBackgroundMusic() {
+        const bgMusic = document.getElementById('bgMusic');
+        const bgMusicSwitch = document.getElementById('bgMusicSwitch');
+        
+        if (bgMusic) {
+            bgMusic.volume = 0.2; // Set to 20% volume for background
+            
+            // Add event listeners for debugging
+            bgMusic.addEventListener('loadstart', () => console.log('🎵 Background music: Loading started'));
+            bgMusic.addEventListener('canplay', () => console.log('🎵 Background music: Can play'));
+            bgMusic.addEventListener('play', () => console.log('🎵 Background music: Started playing'));
+            bgMusic.addEventListener('pause', () => console.log('🎵 Background music: Paused'));
+            bgMusic.addEventListener('error', (e) => console.log('🎵 Background music error:', e));
+            
+            // Start background music if enabled
+            if (bgMusicSwitch && bgMusicSwitch.checked) {
+                console.log('🎵 Attempting to start background music...');
+                bgMusic.play().catch(e => console.log('🎵 Background music autoplay blocked:', e));
+            }
+        } else {
+            console.log('🎵 Background music element not found');
+        }
+    }
+
+    function toggleBackgroundMusic(enabled) {
+        const bgMusic = document.getElementById('bgMusic');
+        if (bgMusic) {
+            if (enabled) {
+                console.log('🎵 Starting background music...');
+                bgMusic.play().catch(e => console.log('🎵 Background music play failed:', e));
+            } else {
+                console.log('🎵 Pausing background music...');
+                bgMusic.pause();
+            }
+        } else {
+            console.log('🎵 Background music element not found for toggle');
+        }
+    }
+
+    function setupEventListeners() {
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            switch(e.key) {
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    previousPage();
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    nextPage();
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    togglePlayback();
+                    break;
+            }
+        });
+    }
+
+    function updateStatus(status) {
+        const statusIndicator = document.querySelector('.status-indicator');
+        statusIndicator.className = `status-indicator status-${status}`;
+        
+        switch(status) {
+            case 'playing':
+                statusIndicator.innerHTML = '<i class="fas fa-play-circle"></i>Playing';
+                break;
+            case 'loading':
+                statusIndicator.innerHTML = '<div class="loading-spinner"></div>Loading...';
+                break;
+            case 'analyzing':
+                statusIndicator.innerHTML = '<div class="loading-spinner"></div>Analyzing...';
+                break;
+            case 'ready':
+            default:
+                statusIndicator.innerHTML = '<i class="fas fa-check-circle"></i>Ready';
+                break;
+        }
+    }
+
+    function updatePageNavigation() {
+        document.getElementById('currentPageNum').textContent = currentPage + 1;
+        document.getElementById('prevPageBtn').disabled = currentPage === 0;
+        document.getElementById('nextPageBtn').disabled = currentPage === totalPages - 1;
+    }
+
+    async function loadFirstPage() {
+        try {
+            updateStatus('loading');
+            await loadPage(0);
+        } catch (error) {
+            showAlert('Error loading comic page: ' + error.message, 'danger');
+        }
+    }
+
+    async function loadPage(pageNum) {
+        if (pageNum < 0 || pageNum >= totalPages) return;
+
+        currentPage = pageNum;
+        updatePageNavigation();
+
+        // Load page image
+        const pageImageUrl = `/temp/${sessionId}/page_${String(pageNum + 1).padStart(3, '0')}.png`;
+        document.getElementById('comicPage').src = pageImageUrl;
+
+        // Clear previous panels
+        panels = [];
+        currentPanel = 0;
+        document.getElementById('panelOverlays').innerHTML = '';
+        document.getElementById('panelInfo').style.display = 'none';
+
+        // Update progress
+        const progress = ((pageNum + 1) / totalPages) * 100;
+        document.getElementById('pageProgress').style.width = progress + '%';
+
+        // Automatically analyze the new page
+        console.log('🔄 Auto-analyzing new page...');
+        updateStatus('analyzing');
+        await analyzeCurrentPage();
+        
+        // Check preload status after page load
+        await checkPreloadStatus();
+    }
+
+    async function analyzeCurrentPage() {
+        try {
+            console.log('🔍 Starting page analysis for page', currentPage);
+            
+            const response = await fetch(`/analyze-page/${sessionId}/${currentPage}`, {
+                method: 'POST'
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Failed to analyze page: ${response.status} - ${errorText}`);
+            }
+
+            const analysis = await response.json();
+            console.log('✅ Analysis result:', analysis);
+            
+            panels = analysis.panels || [];
+            console.log(`📊 Found ${panels.length} panels`);
+            
+            if (panels.length > 0) {
+                currentPanel = 0;
+                displayPanelOverlays();
+                showPanelInfo();
+                
+                // Log panel text for debugging
+                panels.forEach((panel, index) => {
+                    console.log(`Panel ${index + 1} text:`, panel.text_for_speech || 'No text');
+                });
+                
+                // Translate panels to user's preferred language
+                await translatePanels();
+                
+                if (autoPlay) {
+                    console.log('🎵 Auto-play enabled, playing current panel');
+                    await playCurrentPanel();
+                }
+            } else {
+                console.warn('⚠️ No panels detected on this page');
+                showAlert('No panels detected on this page.', 'warning');
+                updateStatus('ready');
+            }
+
+        } catch (error) {
+            console.error('❌ Error analyzing page:', error);
+            showAlert('Error analyzing page: ' + error.message, 'danger');
+            updateStatus('ready');
+        }
+    }
+
+    async function translatePanels() {
+        try {
+            console.log('🌐 Translating panels to user\'s preferred language...');
+            
+            const response = await fetch(`/translate-panels/${sessionId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `page_num=${currentPage}`
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.warn('⚠️ Translation failed:', errorText);
+                return; // Continue without translation
+            }
+
+            const result = await response.json();
+            console.log('✅ Translation result:', result);
+            
+            // Update panels with translated text
+            if (result.panels && result.panels.length > 0) {
+                panels = result.panels;
+                console.log(`🌐 Successfully translated ${result.translated_count || 0} text elements`);
+                
+                // Update panel info display
+                showPanelInfo();
+            }
+
+        } catch (error) {
+            console.error('❌ Error translating panels:', error);
+            // Continue without translation - don't show error to user
+        }
+    }
+
+    function displayPanelOverlays() {
+        const overlaysContainer = document.getElementById('panelOverlays');
+        overlaysContainer.innerHTML = '';
+
+        const comicPage = document.getElementById('comicPage');
+        const imageRect = comicPage.getBoundingClientRect();
+        const containerRect = overlaysContainer.getBoundingClientRect();
+        const offsetX = imageRect.left - containerRect.left;
+        const offsetY = imageRect.top - containerRect.top;
+
+        panels.forEach((panel, index) => {
+            const overlay = document.createElement('div');
+            overlay.className = 'panel-overlay';
+            overlay.dataset.panelIndex = index;
+
+            // Calculate position relative to the image
+            const bounds = panel.bounds || {x: 0, y: 0, width: 100, height: 100};
+            overlay.style.left = offsetX + (bounds.x / 100) * comicPage.offsetWidth + 'px';
+            overlay.style.top = offsetY + (bounds.y / 100) * comicPage.offsetHeight + 'px';
+            overlay.style.width = (bounds.width / 100) * comicPage.offsetWidth + 'px';
+            overlay.style.height = (bounds.height / 100) * comicPage.offsetHeight + 'px';
+
+            overlay.addEventListener('click', () => {
+                selectPanel(index);
+            });
+
+            overlaysContainer.appendChild(overlay);
+        });
+
+        // Highlight current panel
+        updatePanelHighlight();
+    }
+
+    function updatePanelHighlight() {
+        document.querySelectorAll('.panel-overlay').forEach((overlay, index) => {
+            overlay.classList.toggle('active', index === currentPanel);
+        });
+    }
+
+    function selectPanel(panelIndex) {
+        if (panelIndex >= 0 && panelIndex < panels.length) {
+            currentPanel = panelIndex;
+            updatePanelHighlight();
+            showPanelInfo();
+            
+            if (autoPlay) {
+                playCurrentPanel();
+            }
+        }
+    }
+
+    // Global variables for sequential audio playback
+    let currentAudioQueue = [];
+    let currentAudioIndex = 0;
+    let isPlayingSequence = false;
+
+    async function playCurrentPanel() {
+        if (panels.length === 0 || currentPanel >= panels.length) return;
+
+        const panel = panels[currentPanel];
+
+        // Check if panel has multiple pre-generated audio parts (from analysis)
+        if (panel.audio_parts && panel.audio_parts.length > 1) {
+            console.log(`🎵 Panel has ${panel.audio_parts.length} audio parts, playing sequentially`);
+            await playAudioSequence(panel.audio_parts);
+            return;
+        }
+
+        // Fallback to single audio generation
+        const text = panel.text_for_speech || 'No text in this panel.';
+
+        if (text === 'No text in this panel.') {
+            showAlert('This panel has no readable text.', 'info');
+            return;
+        }
+
+        try {
+            showLoading();
+
+            // Get user-selected voice settings (prioritize user selection over auto-detection)
+            const userVoiceId = document.getElementById('voiceSelect').value;
+            const userStyle = document.getElementById('voiceStyleSelect').value;
+            const userRate = parseInt(document.getElementById('speedSlider').value);
+            const userPitch = parseInt(document.getElementById('pitchSlider').value);
+
+            // Use user selection if available, otherwise fall back to auto-detected
+            const voiceId = userVoiceId || panel.voice_id;
+            const style = userStyle === 'Default' ? '' : (userStyle || panel.speech_style || '');
+            const rate = userRate || 0;
+            const pitch = userPitch || 0;
+
+            console.log(`🎤 Generating audio with user settings: Voice=${voiceId}, Style=${style}, Rate=${rate}, Pitch=${pitch}`);
+
+            const formData = new URLSearchParams();
+            formData.append('text', text);
+            formData.append('voice_id', voiceId);
+            formData.append('style', style);
+            formData.append('rate', rate);
+            formData.append('pitch', pitch);
+
+            const response = await fetch(`/generate-audio/${sessionId}`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to generate audio');
+            }
+
+            const result = await response.json();
+            currentAudioUrl = result.audio_url;
+
+            // Update audio info
+            document.getElementById('audioTitle').textContent = `Panel ${currentPanel + 1} Audio`;
+            document.getElementById('audioStatus').textContent = 'Playing...';
+
+            // Ensure background music is playing
+            const bgMusic = document.getElementById('bgMusic');
+            const bgMusicSwitch = document.getElementById('bgMusicSwitch');
+            if (bgMusic && bgMusicSwitch && bgMusicSwitch.checked && bgMusic.paused) {
+                bgMusic.play().catch(e => console.log('Background music play failed:', e));
+            }
+
+            // Play audio
+            const audioPlayer = document.getElementById('audioPlayer');
+            audioPlayer.src = currentAudioUrl;
+            audioPlayer.play();
+
+        } catch (error) {
+            showAlert('Error generating audio: ' + error.message, 'danger');
+        } finally {
+            hideLoading();
+        }
+    }
+
+    async function playAudioSequence(audioParts) {
+        if (!audioParts || audioParts.length === 0) return;
+
+        // Prepare the audio queue
+        currentAudioQueue = audioParts.map(url => `/static/audio/${url.split('/').pop()}`);
+        currentAudioIndex = 0;
+        isPlayingSequence = true;
+
+        console.log(`🎵 Starting audio sequence with ${currentAudioQueue.length} parts`);
+
+        // Update audio info
+        document.getElementById('audioTitle').textContent = `Panel ${currentPanel + 1} Audio (1 of ${currentAudioQueue.length})`;
+        document.getElementById('audioStatus').textContent = 'Playing sequence...';
+
+        // Setup audio player for sequence playback
+        const audioPlayer = document.getElementById('audioPlayer');
+        
+        // Remove the main ended listener and add sequence listener
+        audioPlayer.removeEventListener('ended', window.mainAudioEndedHandler);
+        audioPlayer.addEventListener('ended', handleSequenceEnded);
+
+        // Ensure background music is playing
+        const bgMusic = document.getElementById('bgMusic');
+        const bgMusicSwitch = document.getElementById('bgMusicSwitch');
+        if (bgMusic && bgMusicSwitch && bgMusicSwitch.checked && bgMusic.paused) {
+            bgMusic.play().catch(e => console.log('Background music play failed:', e));
+        }
+
+        // Start playing the first audio
+        await playNextInSequence();
+    }
+
+    async function playNextInSequence() {
+        if (currentAudioIndex >= currentAudioQueue.length) {
+            // Sequence completed
+            isPlayingSequence = false;
+            document.getElementById('audioStatus').textContent = 'Sequence completed';
+            console.log('🎵 Audio sequence completed');
+            
+            // Restore main audio ended handler
+            const audioPlayer = document.getElementById('audioPlayer');
+            audioPlayer.removeEventListener('ended', handleSequenceEnded);
+            audioPlayer.addEventListener('ended', window.mainAudioEndedHandler);
+            
+            // Call the main handler to update UI
+            handleAudioEnded();
+            
+            // Trigger auto-advance if enabled
+            if (autoAdvance) {
+                console.log('🔄 Auto-advancing after sequence completion...');
+                if (readingMode === 'panel') {
+                    nextPanel();
+                } else {
+                    nextPage();
+                }
+            }
+            return;
+        }
+
+        const audioUrl = currentAudioQueue[currentAudioIndex];
+        console.log(`🎵 Playing audio part ${currentAudioIndex + 1}/${currentAudioQueue.length}: ${audioUrl}`);
+
+        // Update title to show progress
+        document.getElementById('audioTitle').textContent = `Panel ${currentPanel + 1} Audio (${currentAudioIndex + 1} of ${currentAudioQueue.length})`;
+
+        const audioPlayer = document.getElementById('audioPlayer');
+        audioPlayer.src = audioUrl;
+        currentAudioUrl = audioUrl;
+        
+        try {
+            await audioPlayer.play();
+        } catch (error) {
+            console.error('❌ Error playing audio:', error);
+            // Move to next audio if current fails
+            currentAudioIndex++;
+            await playNextInSequence();
+        }
+    }
+
+    function handleSequenceEnded() {
+        currentAudioIndex++;
+        playNextInSequence();
+    }
+
+    // Original audio ended handler for non-sequence playback
+    function handleAudioEnded() {
+        document.getElementById('audioStatus').textContent = 'Completed';
+        document.getElementById('playIcon').className = 'fas fa-play';
+    }
+
+    function showPanelInfo() {
+        if (panels.length === 0 || currentPanel >= panels.length) {
+            return;
+        }
+
+        const panel = panels[currentPanel];
+        const panelInfo = document.getElementById('panelInfo');
+        
+        // Update panel information
+        const panelText = panel.text_for_speech || 'No text in this panel.';
+        const panelDescription = panel.description || 'No description available.';
+        
+        document.getElementById('panelText').textContent = panelText;
+        document.getElementById('panelDescription').textContent = panelDescription;
+        
+        // Update voice controls to show auto-detected settings
+        updateVoiceControlsFromPanel(panel);
+        
+        // Show voice information
+        const voiceInfo = document.getElementById('voiceInfo');
+        let voiceText = 'Voice: Auto-detected';
+        let styleText = panel.speech_style ? `Style: ${panel.speech_style}` : '';
+        let rateText = panel.rate !== undefined && panel.rate !== 0 ? `Rate: ${panel.rate > 0 ? '+' : ''}${panel.rate}` : '';
+        let pitchText = panel.pitch !== undefined && panel.pitch !== 0 ? `Pitch: ${panel.pitch > 0 ? '+' : ''}${panel.pitch}` : '';
+        
+        if (panel.voice_id) {
+            const voiceNames = {
+                'en-US-natalie': 'Natalie (Female)',
+                'en-US-miles': 'Miles (Male)', 
+                'en-US-ken': 'Ken (Narrator)',
+                'en-US-river': 'River (Child-friendly)',
+                'en-US-ariana': 'Ariana (Female)',
+                'en-US-terrell': 'Terrell (Male)'
+            };
+            voiceText = `Voice: ${voiceNames[panel.voice_id] || panel.voice_id}`;
+        }
+        
+        const voiceInfoParts = [voiceText, styleText, rateText, pitchText].filter(Boolean);
+        voiceInfo.textContent = voiceInfoParts.join(' | ');
+        
+        // Show panel info section
+        panelInfo.style.display = 'block';
+    }
+
+    // Navigation functions
+    async function previousPage() {
+        if (currentPage > 0) {
+            await loadPage(currentPage - 1);
+        }
+    }
+
+    async function nextPage() {
+        if (currentPage < totalPages - 1) {
+            await loadPage(currentPage + 1);
+        }
+    }
+
+    async function nextPanel() {
+        if (currentPanel < panels.length - 1) {
+            selectPanel(currentPanel + 1);
+        } else if (currentPage < totalPages - 1) {
+            // Go to next page, first panel
+            console.log('📄 Moving to next page...');
+            await nextPage();
+        } else {
+            console.log('🏁 Reached the end of the comic');
+            showAlert('You have reached the end of the comic.', 'info');
+        }
+    }
+
+    function togglePlayback() {
+        const audioPlayer = document.getElementById('audioPlayer');
+        const playIcon = document.getElementById('playIcon');
+
+        if (audioPlayer.paused) {
+            if (currentAudioUrl) {
+                audioPlayer.play();
+                playIcon.className = 'fas fa-pause';
+                document.getElementById('audioStatus').textContent = 'Playing...';
+            } else {
+                playCurrentPanel();
+            }
+        } else {
+            audioPlayer.pause();
+            playIcon.className = 'fas fa-play';
+            document.getElementById('audioStatus').textContent = 'Paused';
+        }
+    }
+
+    async function generatePageSummary() {
+        if (panels.length === 0) {
+            showAlert('Please analyze the page first.', 'warning');
+            return;
+        }
+
+        try {
+            updateStatus('loading');
+            
+            // Create page summary from all panels
+            const summaryText = panels.map((panel, index) => 
+                `Panel ${index + 1}: ${panel.description || 'Visual content'}`
+            ).join('. ');
+
+            // Get user-selected voice settings
+            const userVoiceId = document.getElementById('voiceSelect').value;
+            const userStyle = document.getElementById('voiceStyleSelect').value;
+            const userRate = parseInt(document.getElementById('speedSlider').value);
+            const userPitch = parseInt(document.getElementById('pitchSlider').value);
+
+            // Use user selection if available, otherwise use default narrator voice
+            const voiceId = userVoiceId || 'en-US-ken';
+            const style = userStyle === 'Default' ? '' : (userStyle || '');
+            const rate = userRate || 0;
+            const pitch = userPitch || 0;
+
+            const formData = new URLSearchParams();
+            formData.append('text', summaryText);
+            formData.append('voice_id', voiceId);
+            formData.append('style', style);
+            formData.append('rate', rate);
+            formData.append('pitch', pitch);
+
+            const response = await fetch(`/generate-audio/${sessionId}`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to generate summary audio');
+            }
+
+            const result = await response.json();
+            
+            // Update audio info
+            document.getElementById('audioTitle').textContent = 'Page Summary';
+            document.getElementById('audioStatus').textContent = 'Playing...';
+            
+            const audioPlayer = document.getElementById('audioPlayer');
+            audioPlayer.src = result.audio_url;
+            audioPlayer.play();
+
+        } catch (error) {
+            showAlert('Error generating page summary: ' + error.message, 'danger');
+        } finally {
+            updateStatus('ready');
+        }
+    }
+
+    function showSessionInfo() {
+        const modal = new bootstrap.Modal(document.getElementById('sessionModal'));
+        document.getElementById('sessionModalBody').innerHTML = `
+            <p><strong>Session ID:</strong> ${sessionId}</p>
+            <p><strong>Comic:</strong> {{ filename }}</p>
+            <p><strong>Total Pages:</strong> ${totalPages}</p>
+            <p><strong>Current Page:</strong> ${currentPage + 1}</p>
+            <p><strong>Current Panel:</strong> ${currentPanel + 1}</p>
+            <p><strong>Auto-play:</strong> ${autoPlay ? 'Enabled' : 'Disabled'}</p>
+            <p><strong>Auto-advance:</strong> ${autoAdvance ? 'Enabled' : 'Disabled'}</p>
+        `;
+        modal.show();
+    }
+
+    function confirmExit() {
+        if (confirm('Are you sure you want to exit? Your session will be cleaned up.')) {
+            fetch(`/session/${sessionId}`, {
+                method: 'DELETE'
+            }).finally(() => {
+                window.location.href = '/';
+            });
+        }
+    }
+
+    function showAlert(message, type) {
+        // Create a professional alert notification
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type}`;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close btn-close-white" onclick="this.parentElement.remove()"></button>
+        `;
+        
+        document.body.appendChild(alertDiv);
+        
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    function showLoading() {
+        updateStatus('loading');
+    }
+
+    function hideLoading() {
+        updateStatus('ready');
+    }
+
+    async function loadSessionInfo() {
+        try {
+            const response = await fetch(`/session/${sessionId}/status`);
+            if (response.ok) {
+                const sessionData = await response.json();
+                console.log('🌐 Session language:', sessionData.language_name);
+                
+                // Update preload status display
+                updatePreloadStatus(sessionData.preload_stats);
+            }
+        } catch (error) {
+            console.error('❌ Error loading session info:', error);
+        }
+    }
+    
+    function updatePreloadStatus(preloadStats) {
+        const preloadStatus = document.getElementById('preloadStatus');
+        const preloadText = document.getElementById('preloadText');
+        
+        if (!preloadStats) {
+            preloadStatus.style.display = 'none';
+            return;
+        }
+        
+        const { total_pages, completed, processing, failed } = preloadStats;
+        
+        if (total_pages === 0) {
+            preloadStatus.style.display = 'none';
+            return;
+        }
+        
+        let statusText = '';
+        let statusClass = '';
+        
+        if (processing > 0) {
+            statusText = `Preloading ${processing} pages...`;
+            statusClass = 'text-warning';
+        } else if (completed > 0) {
+            statusText = `${completed} pages ready`;
+            statusClass = 'text-success';
+        } else if (failed > 0) {
+            statusText = `${failed} pages failed`;
+            statusClass = 'text-danger';
+        } else {
+            preloadStatus.style.display = 'none';
+            return;
+        }
+        
+        preloadText.textContent = statusText;
+        preloadText.className = statusClass;
+        preloadStatus.style.display = 'block';
+    }
+    
+    async function checkPreloadStatus() {
+        try {
+            const response = await fetch(`/session/${sessionId}/status`);
+            if (response.ok) {
+                const sessionData = await response.json();
+                updatePreloadStatus(sessionData.preload_stats);
+            }
+        } catch (error) {
+            console.error('❌ Error checking preload status:', error);
+        }
+    }
+
+    async function loadVoices() {
+        try {
+            const response = await fetch('/voices');
+            if (response.ok) {
+                const data = await response.json();
+                voices = data.voices || []; // Store in global variable
+                
+                const voiceSelect = document.getElementById('voiceSelect');
+                voiceSelect.innerHTML = '<option value="">Auto-select</option>';
+                
+                // Group voices by language
+                const voicesByLanguage = {};
+                voices.forEach(voice => {
+                    const language = voice.displayLanguage || 'Other';
+                    if (!voicesByLanguage[language]) {
+                        voicesByLanguage[language] = [];
+                    }
+                    voicesByLanguage[language].push(voice);
+                });
+                
+                // Add voices grouped by language
+                Object.keys(voicesByLanguage).sort().forEach(language => {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = language;
+                    
+                    voicesByLanguage[language].forEach(voice => {
+                        const option = document.createElement('option');
+                        option.value = voice.voiceId;
+                        option.textContent = `${voice.displayName} (${voice.gender})`;
+                        optgroup.appendChild(option);
+                    });
+                    
+                    voiceSelect.appendChild(optgroup);
+                });
+                
+                // Set up voice selection change handler
+                voiceSelect.addEventListener('change', function() {
+                    updateVoiceStyles(this.value);
+                });
+                
+                console.log(`🎵 Loaded ${voices.length} voices`);
+            }
+        } catch (error) {
+            console.error('❌ Error loading voices:', error);
+        }
+    }
+    
+    function updateVoiceStyles(voiceId) {
+        const styleSelect = document.getElementById('voiceStyleSelect');
+        styleSelect.innerHTML = '<option value="Default">Default</option>';
+        
+        if (!voiceId) return;
+        
+        const selectedVoice = voices.find(v => v.voiceId === voiceId);
+        if (selectedVoice && selectedVoice.availableStyles) {
+            selectedVoice.availableStyles.forEach(style => {
+                const option = document.createElement('option');
+                option.value = style;
+                option.textContent = style;
+                styleSelect.appendChild(option);
+            });
+        }
+    }
+    
+    function updateVoiceControlsFromPanel(panel) {
+        const autoDetectedIndicator = document.getElementById('autoDetectedIndicator');
+        
+        // Check if panel has auto-detected settings
+        const hasAutoDetectedSettings = panel.voice_id || panel.speech_style || 
+                                      (panel.rate !== undefined && panel.rate !== 0) || 
+                                      (panel.pitch !== undefined && panel.pitch !== 0);
+        
+        // Show/hide auto-detected indicator
+        if (hasAutoDetectedSettings) {
+            autoDetectedIndicator.style.display = 'inline';
+        } else {
+            autoDetectedIndicator.style.display = 'none';
+        }
+        
+        // Always update voice selection to match auto-detected voice (this allows dynamic character voices)
+        if (panel.voice_id) {
+            document.getElementById('voiceSelect').value = panel.voice_id;
+            updateVoiceStyles(panel.voice_id);
+        } else {
+            // Reset to auto-select if no specific voice detected
+            document.getElementById('voiceSelect').value = '';
+            updateVoiceStyles('');
+        }
+        
+        // Always update style selection to match auto-detected style
+        if (panel.speech_style) {
+            document.getElementById('voiceStyleSelect').value = panel.speech_style;
+        } else {
+            document.getElementById('voiceStyleSelect').value = 'Default';
+        }
+        
+        // Always update rate slider to match auto-detected rate
+        const rateValue = panel.rate !== undefined ? panel.rate : 0;
+        document.getElementById('speedSlider').value = rateValue;
+        document.getElementById('speedValue').textContent = rateValue;
+        
+        // Always update pitch slider to match auto-detected pitch
+        const pitchValue = panel.pitch !== undefined ? panel.pitch : 0;
+        document.getElementById('pitchSlider').value = pitchValue;
+        document.getElementById('pitchValue').textContent = pitchValue;
+    }
+    
+    async function updateVoiceInfo() {
+        // This function can be used to update voice information based on user preferences
+        console.log('🎵 Voice info updated');
+    }
+
+    // Add analyze page function
+    async function analyzePage() {
+        await analyzeCurrentPage();
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,1338 @@
+{% extends "base.html" %}
+
+{% block title %}Audio Comic Reader - Professional Comic-to-Audio Conversion{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary-blue: #2563EB;
+        --primary-dark: #1E40AF;
+        --primary-light: #3B82F6;
+        --text-primary: #111827;
+        --text-secondary: #6B7280;
+        --text-muted: #9CA3AF;
+        --background: #FFFFFF;
+        --surface: #F9FAFB;
+        --surface-dark: #F3F4F6;
+        --border: #E5E7EB;
+        --border-light: #F3F4F6;
+        --hover-bg: #F8FAFC;
+        --success: #10B981;
+        --success-dark: #059669;
+        --radius: 8px;
+        --radius-lg: 12px;
+        --radius-xl: 16px;
+        --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: var(--background);
+        color: var(--text-primary);
+        line-height: 1.6;
+        margin: 0;
+        padding: 0;
+        font-weight: 400;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px;
+    }
+
+    /* Hero Section */
+    .hero-section {
+        background: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.5) 100%), 
+                    url('/static/comic.jpg') center/cover;
+        padding: 120px 0 60px 0;
+        position: relative;
+        overflow: hidden;
+        font-family: 'Inter', 'SF Pro Display', 'Segoe UI', Arial, sans-serif;
+        min-height: 650px;
+        display: flex;
+        align-items: center;
+        border-radius: 32px;
+        margin: 20px;
+    }
+
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.6) 100%);
+        z-index: 1;
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 60px 40px 0 40px;
+    }
+
+    .hero-title {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+        font-size: 4.5rem;
+        font-weight: 600;
+        color: #ffffff;
+        margin-bottom: 32px;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+        max-width: 1200px;
+        margin-left: auto;
+        margin-right: auto;
+        text-align: center;
+        font-optical-sizing: auto;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .hero-highlight {
+        background: linear-gradient(135deg, #EA8C00 0%, #F59E0B 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .hero-subtitle {
+        font-size: 1.25rem;
+        color: #E2E8F0;
+        margin-bottom: 48px;
+        max-width: 800px;
+        margin-left: auto;
+        margin-right: auto;
+        font-weight: 400;
+        line-height: 1.65;
+        font-family: 'Inter', 'SF Pro Display', 'Segoe UI', Arial, sans-serif;
+    }
+
+    .hero-cta {
+        display: flex;
+        gap: 16px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 40px;
+    }
+
+    .btn {
+        padding: 8px 18px;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 500;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn-primary {
+        background: var(--primary-blue);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+        background: var(--background);
+        color: var(--text-primary);
+        border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: #f3f4f6;
+        border-color: #d1d5db;
+        color: var(--text-primary);
+    }
+
+    .btn-orange {
+        background: #FF6B35;
+        color: white;
+        border: none;
+        font-weight: 600;
+        padding: 12px 24px;
+        box-shadow: 0 4px 14px 0 rgba(255, 107, 53, 0.3);
+    }
+
+    .btn-orange:hover {
+        background: #E55A2B;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px 0 rgba(255, 107, 53, 0.4);
+    }
+
+    .hero-stats {
+        display: flex;
+        justify-content: center;
+        gap: 60px;
+        margin-top: 0;
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-number {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: #ffffff;
+        display: block;
+        font-family: 'Inter', 'SF Pro Display', 'Segoe UI', Arial, sans-serif;
+        letter-spacing: -0.02em;
+    }
+
+    .stat-label {
+        font-size: 0.85rem;
+        color: #CBD5E1;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-top: 6px;
+        font-family: 'Inter', 'SF Pro Display', 'Segoe UI', Arial, sans-serif;
+    }
+
+    /* Floating Navbar */
+    .floating-navbar a:hover {
+        background: rgba(243, 244, 246, 0.8) !important;
+        color: #1f2937 !important;
+    }
+    
+    @media (max-width: 768px) {
+        .floating-navbar {
+            display: none !important;
+        }
+        
+        .hero-section {
+            margin: 10px;
+            border-radius: 20px;
+            min-height: 600px;
+            padding: 80px 0;
+        }
+        
+        .hero-content {
+            padding: 0 20px;
+        }
+        
+        .hero-title {
+            font-size: 2.75rem;
+            margin-bottom: 24px;
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+        }
+        
+        .hero-subtitle {
+            font-size: 1.1rem;
+            margin-bottom: 32px;
+        }
+        
+        .hero-cta {
+            margin-bottom: 40px;
+        }
+        
+        .hero-stats {
+            gap: 40px;
+        }
+        
+        .stat-number {
+            font-size: 1.4rem;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+        }
+    }
+
+    /* Upload Section - Corporate Aesthetic Design */
+    .upload-section {
+        background: #ffffff;
+        padding: 80px 0 40px 0;
+        position: relative;
+    }
+
+    .upload-section::before {
+        display: none;
+    }
+
+    .upload-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        background: transparent;
+        border-radius: 0;
+        padding: 48px 40px;
+        box-shadow: none;
+        border: none;
+        position: relative;
+        z-index: 1;
+    }
+
+    .upload-content {
+        display: flex;
+        gap: 40px;
+        align-items: flex-start;
+    }
+
+    .language-section {
+        flex: 1;
+        margin-bottom: 0;
+        padding: 32px;
+        background: #ffffff;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    .upload-section-right {
+        flex: 1;
+    }
+
+    .section-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .section-header h2 {
+        font-size: 3.5rem;
+        font-weight: 900;
+        color: #111827;
+        margin-bottom: 8px;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+    }
+
+    .section-header p {
+        font-size: 1.125rem;
+        color: #6b7280;
+        margin: 0;
+        font-weight: 400;
+        line-height: 1.6;
+    }
+
+    .language-section h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .language-section h3 i {
+        color: #3b82f6;
+        font-size: 1.125rem;
+    }
+
+    .language-section p {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin-bottom: 24px;
+        line-height: 1.6;
+        font-weight: 400;
+    }
+
+    .form-select {
+        width: 100%;
+        padding: 14px 16px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        background: #f9fafb;
+        color: #1f2937;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+        background-position: right 14px center;
+        background-repeat: no-repeat;
+        background-size: 16px;
+        padding-right: 44px;
+        transition: all 0.15s ease;
+    }
+
+    .form-select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        background-color: #ffffff;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .form-select:hover {
+        border-color: #9ca3af;
+        background-color: #ffffff;
+    }
+
+    .language-info {
+        margin-top: 20px;
+        padding: 20px;
+        background: #f8fafc;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        font-size: 0.875rem;
+        color: #475569;
+    }
+
+    .language-info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    .language-info-grid > div {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .language-info strong {
+        color: #1e293b;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+    }
+
+    .status-available {
+        color: #10b981;
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+
+    .language-note {
+        font-size: 0.8rem;
+        color: #64748b;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 4px;
+        padding-top: 16px;
+        border-top: 1px solid #e2e8f0;
+        line-height: 1.5;
+    }
+
+    .language-note i {
+        color: #3b82f6;
+        font-size: 0.875rem;
+        margin-top: 1px;
+        flex-shrink: 0;
+    }
+
+    .upload-area {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 40px 30px;
+        text-align: center;
+        background: #ffffff;
+        transition: all 0.2s ease;
+        cursor: pointer;
+        margin-bottom: 20px;
+        position: relative;
+    }
+
+    .upload-area:hover,
+    .upload-area.dragover {
+        border-color: #d1d5db;
+        background: #fafbfc;
+    }
+
+    .upload-icon {
+        font-size: 4rem;
+        color: #9ca3af;
+        margin-bottom: 24px;
+        transition: color 0.2s ease;
+    }
+
+    .upload-area:hover .upload-icon,
+    .upload-area.dragover .upload-icon {
+        color: #6b7280;
+    }
+
+    .upload-text h4 {
+        font-size: 1.25rem;
+        font-weight: 500;
+        color: #6b7280;
+        margin-bottom: 32px;
+        line-height: 1.5;
+    }
+
+    .upload-text p {
+        font-size: 0.875rem;
+        color: #9ca3af;
+        margin-top: 16px;
+        line-height: 1.4;
+        display: block;
+    }
+
+    .btn-upload {
+        background: #f97316;
+        color: white;
+        padding: 14px 32px;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .btn-upload:hover {
+        background: #ea580c;
+        transform: translateY(-1px);
+    }
+
+    .file-input {
+        display: none;
+    }
+
+    .upload-state {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 120px;
+    }
+
+    .file-preview {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 20px;
+        padding: 16px;
+        background: #f8fafc;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        width: 100%;
+        max-width: 360px;
+    }
+
+    .file-icon {
+        font-size: 3rem;
+        color: #059669;
+        margin-bottom: 8px;
+    }
+
+    .file-details {
+        text-align: center;
+        width: 100%;
+    }
+
+    .file-name, .file-size {
+        margin-bottom: 8px;
+        font-size: 0.95rem;
+    }
+
+    .file-name strong, .file-size strong {
+        color: #111827;
+        font-weight: 600;
+        margin-right: 8px;
+    }
+
+    .file-name span {
+        color: #374151;
+        font-weight: 500;
+        word-break: break-all;
+    }
+
+    .file-size span {
+        color: #6b7280;
+        font-weight: 500;
+    }
+
+    .processing-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        padding: 20px;
+    }
+
+    .processing-content .spinner {
+        margin: 0;
+    }
+
+    .processing-content h4 {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: #111827;
+        margin: 0;
+    }
+
+    .processing-content p {
+        font-size: 0.95rem;
+        color: #6b7280;
+        margin: 0;
+        text-align: center;
+        line-height: 1.5;
+    }
+
+    .file-info {
+        display: none;
+        padding: 16px 20px;
+        background: #f9fafb;
+        border-radius: 12px;
+        margin-bottom: 16px;
+        border: 1px solid #e5e7eb;
+    }
+
+    .file-info-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .file-info strong {
+        color: #111827;
+        font-weight: 600;
+        margin-right: 6px;
+    }
+
+    .file-info .file-size {
+        color: #6b7280;
+        font-weight: 500;
+    }
+
+    .btn-process {
+        background: #059669;
+        color: white;
+        padding: 14px 28px;
+        font-size: 1rem;
+        font-weight: 600;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .btn-process:hover {
+        background: #047857;
+        transform: translateY(-1px);
+    }
+
+    .processing {
+        display: none;
+        text-align: center;
+        padding: 28px 24px;
+        background: #f9fafb;
+        border-radius: 12px;
+        margin: 16px 0;
+        border: 1px solid #e5e7eb;
+    }
+
+    .spinner {
+        width: 28px;
+        height: 28px;
+        border: 3px solid #e5e7eb;
+        border-top: 3px solid #6366f1;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .processing h4 {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: #111827;
+        margin-bottom: 6px;
+    }
+
+    .processing p {
+        font-size: 0.95rem;
+        color: #6b7280;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    /* Apple/Modern Pastel Feature Cards */
+    .features-section {
+        background: #fff;
+        padding: 20px 0 48px 0;
+        position: relative;
+    }
+    .features-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+    .features-header h2 {
+        font-family: 'Montserrat', 'Inter', 'Poppins', 'SF Pro Display', 'Segoe UI', Arial, sans-serif;
+        font-size: 3.5rem;
+        font-weight: 900;
+        color: #181818;
+        letter-spacing: 0.01em;
+        margin-bottom: 10px;
+    }
+    .features-header p {
+        font-size: 1.08rem;
+        color: #555;
+        max-width: 600px;
+        margin: 0 auto;
+        line-height: 1.5;
+    }
+    .features-grid {
+        display: flex;
+        justify-content: center;
+        align-items: stretch;
+        gap: 24px;
+        max-width: 1100px;
+        margin: 0 auto;
+        flex-wrap: wrap;
+    }
+    .feature-card {
+        flex: 1 1 260px;
+        max-width: 320px;
+        min-width: 200px;
+        min-height: 220px;
+        background: #fff;
+        border-radius: 20px;
+        padding: 24px 16px 18px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        transition: background 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s cubic-bezier(0.4,0,0.2,1);
+        position: relative;
+        background-clip: padding-box;
+        box-shadow: none;
+        border: none;
+    }
+    .feature-card:nth-child(1) {
+        background: linear-gradient(180deg, #ffe6ea 0%, #fff 100%);
+    }
+    .feature-card:nth-child(2) {
+        background: linear-gradient(180deg, #e6f0ff 0%, #fff 100%);
+    }
+    .feature-card:nth-child(3) {
+        background: linear-gradient(180deg, #fff6e6 0%, #fff 100%);
+    }
+    .feature-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        color: #222;
+        margin-bottom: 16px;
+        border: none;
+    }
+    .feature-card h3 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #181818;
+        margin-bottom: 10px;
+        text-align: center;
+        letter-spacing: -0.01em;
+    }
+    .feature-card p {
+        font-size: 0.98rem;
+        color: #888;
+        text-align: center;
+        line-height: 1.5;
+        font-weight: 400;
+        margin: 0;
+    }
+    @media (max-width: 900px) {
+        .features-grid {
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        .feature-card {
+            max-width: 400px;
+            width: 100%;
+        }
+    }
+
+    /* Alerts */
+    .alert {
+        padding: 16px 20px;
+        border-radius: var(--radius-lg);
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 500;
+    }
+
+    .alert-warning {
+        background: #FEF3C7;
+        color: #92400E;
+        border: 1px solid #FDE68A;
+    }
+
+    .alert-danger {
+        background: #FEE2E2;
+        color: #991B1B;
+        border: 1px solid #FECACA;
+    }
+
+    .alert-info {
+        background: #DBEAFE;
+        color: #1E40AF;
+        border: 1px solid #BFDBFE;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .container {
+            padding: 0 16px;
+        }
+
+        .hero-title {
+            font-size: 48px;
+        }
+        
+        .hero-subtitle {
+            font-size: 18px;
+        }
+        
+        .upload-content {
+            flex-direction: column;
+            gap: 24px;
+        }
+        
+        .upload-container {
+            max-width: 520px;
+            padding: 32px 24px;
+        }
+        
+        .hero-cta {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .btn {
+            width: 100%;
+            max-width: 280px;
+        }
+
+        .language-info-grid,
+        .file-info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .features-grid {
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .features-header h2 {
+            font-size: 40px;
+        }
+
+        .features-header p {
+            font-size: 18px;
+        }
+
+        .feature-card {
+            padding: 24px 16px;
+        }
+
+        .feature-card h3 {
+            font-size: 20px;
+        }
+
+        .feature-card p {
+            font-size: 14px;
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            font-size: 18px;
+        }
+
+        .hero-stats {
+            flex-direction: column;
+            gap: 24px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .hero-title {
+            font-size: 36px;
+        }
+        
+        .hero-subtitle {
+            font-size: 16px;
+        }
+
+        .features-grid {
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .feature-card {
+            padding: 16px 12px;
+        }
+
+        .feature-card h3 {
+            font-size: 16px;
+        }
+
+        .feature-card p {
+            font-size: 12px;
+        }
+
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            font-size: 16px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <!-- Floating Navigation -->
+    <nav class="floating-navbar" id="mainNavbar" style="position: absolute; top: 30px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 50px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); padding: 12px 24px; z-index: 1000; width: auto; max-width: 90%;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px;">
+            <a href="/" style="display: flex; align-items: center; text-decoration: none;">
+                <img src="/static/logo.png" alt="AudioComic" style="height: 32px; width: auto;">
+            </a>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <a href="/" style="font-size: 0.9rem; color: #374151; font-weight: 600; padding: 8px 16px; border-radius: 25px; transition: all 0.2s ease; font-family: 'Inter', 'SF Pro Display', sans-serif; text-decoration: none;">Home</a>
+                <a href="#features" style="font-size: 0.9rem; color: #374151; font-weight: 600; padding: 8px 16px; border-radius: 25px; transition: all 0.2s ease; font-family: 'Inter', 'SF Pro Display', sans-serif; text-decoration: none;">Features</a>
+                <a href="#upload" style="font-size: 0.9rem; color: #374151; font-weight: 600; padding: 8px 16px; border-radius: 25px; transition: all 0.2s ease; font-family: 'Inter', 'SF Pro Display', sans-serif; text-decoration: none;">Convert</a>
+                <a href="#contact" style="font-size: 0.9rem; color: #374151; font-weight: 600; padding: 8px 16px; border-radius: 25px; transition: all 0.2s ease; font-family: 'Inter', 'SF Pro Display', sans-serif; text-decoration: none;">Contact</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="hero-content">
+            <h1 class="hero-title">Transform Comics Into Immersive Audio Stories</h1>
+            <p class="hero-subtitle">
+                Upload any PDF comic and experience AI-powered narration with natural voices and intelligent character recognition for truly immersive audio storytelling.
+            </p>
+            <div class="hero-cta">
+               
+                <a href="https://www.youtube.com/watch?v=vZmPCRaYGeI" target="_blank" class="btn btn-orange">
+                    <i class="fas fa-play"></i>
+                    Watch Demo
+                </a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-item">
+                    <span class="stat-number">10+</span>
+                    <span class="stat-label">Languages</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">50+</span>
+                    <span class="stat-label">Voice Options</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">99%</span>
+                    <span class="stat-label">Accuracy</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Upload Section -->
+<section class="upload-section" id="upload">
+    <div class="container">
+        <div class="upload-container">
+            <div class="section-header">
+                <h2>Bring Your Comics to Life with AI-Powered Audio Narration</h2>
+                <p>Choose your language and upload your PDF comic to begin the transformation</p>
+            </div>
+                    
+            <!-- Alert Container -->
+            <div id="alertContainer"></div>
+            
+            <div class="upload-content">
+                <!-- Language Selection -->
+                <div class="language-section">
+                    <h3>
+                        <i class="fas fa-globe"></i>
+                        Language Settings
+                    </h3>
+                    <p>Select your preferred language for text translation and audio narration</p>
+                    
+                    <select id="languageSelect" class="form-select" onchange="updateLanguageInfo()">
+                        <option value="en-US" selected>English - US & Canada</option>
+                        <option value="en-UK">English - UK</option>
+                        <option value="es-ES">Spanish - Spain</option>
+                        <option value="es-MX">Spanish - Mexico</option>
+                        <option value="fr-FR">French - France</option>
+                        <option value="de-DE">German - Germany</option>
+                        <option value="it-IT">Italian - Italy</option>
+                        <option value="pt-BR">Portuguese - Brazil</option>
+                        <option value="zh-CN">Chinese - China</option>
+                        <option value="hi-IN">Hindi - India</option>
+                    </select>
+                    
+                    <div id="languageInfo" class="language-info">
+                        <div class="language-info-grid">
+                            <div>
+                                <strong>Text Translation</strong>
+                                <span id="translationStatus" class="status-available">✓ Available</span>
+                            </div>
+                            <div>
+                                <strong>Audio Narration</strong>
+                                <span id="audioStatus" class="status-available">✓ Available</span>
+                            </div>
+                        </div>
+                        <div class="language-note">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Your comic will be translated to <strong><span id="selectedLanguageName">English - US & Canada</span></strong> with native voice narration</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Upload Section -->
+                <div class="upload-section-right">
+                    <!-- File Upload Area -->
+                    <div id="uploadArea" class="upload-area">
+                        <!-- Initial Upload State -->
+                        <div id="uploadInitialState" class="upload-state">
+                            <div class="upload-icon">
+                                <i class="fas fa-file-pdf"></i>
+                            </div>
+                            <div class="upload-text">
+                                <h4>Drop document here to upload</h4>
+                            </div>
+                            <input type="file" id="fileInput" class="file-input" accept=".pdf">
+                            <button type="button" class="btn-upload" onclick="selectFile(event)">
+                                Select from device
+                            </button>
+                            <div class="upload-text">
+                                <p>Up to 100 MB for PDF and up to 25 MB for DOC, DOCX, RTF, PPT, PPTX, JPEG, PNG, JFIF, XLS, XLSX or TXT</p>
+                            </div>
+                        </div>
+
+                        <!-- File Selected State -->
+                        <div id="fileSelectedState" class="upload-state" style="display: none;">
+                            <div class="file-preview">
+                                <div class="file-icon">
+                                    <i class="fas fa-file-pdf"></i>
+                                </div>
+                                <div class="file-details">
+                                    <div class="file-name">
+                                        <strong>File:</strong> <span id="fileName"></span>
+                                    </div>
+                                    <div class="file-size">
+                                        <strong>Size:</strong> <span id="fileSize"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button id="uploadBtn" class="btn-process" onclick="uploadFile()">
+                                <i class="fas fa-magic" style="margin-right: 8px;"></i>
+                                Convert to Audio
+                            </button>
+                        </div>
+
+                        <!-- Processing State -->
+                        <div id="processingState" class="upload-state" style="display: none;">
+                            <div class="processing-content">
+                                <div class="spinner"></div>
+                                <h4>Processing your comic...</h4>
+                                <p>Please wait while we analyze and convert your comic to audio</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section" id="features">
+    <div class="container">
+        <div class="features-header">
+            <h2>Transforming Comics Into Immersive Audio Experiences</h2>
+            <p>Cutting-edge features for seamless comic-to-audio conversion</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="far fa-eye"></i>
+                </div>
+                <h3>AI Vision Analysis</h3>
+                <p>Advanced computer vision technology analyzes comic panels with precision, identifying speech bubbles, text elements, and determining optimal reading order for natural storytelling flow.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="far fa-comment-dots"></i>
+                </div>
+                <h3>Natural Voice Synthesis</h3>
+                <p>High-quality text-to-speech with multiple voice options and intelligent character-specific voice assignment for truly immersive and engaging audio storytelling experiences.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="far fa-play-circle"></i>
+                </div>
+                <h3>Interactive Reading</h3>
+                <p>Navigate panel by panel with synchronized audio playback, auto-advance features, and professional reading controls for the ultimate comic reading experience.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer>
+    <div class="container">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <a href="/" style="text-decoration: none;">
+                <img src="/static/logo.png" alt="AudioComic" style="height: 32px; width: auto;">
+            </a>
+        </div>
+        <div style="margin-bottom: 18px;">
+            <a href="#features" style="color: #666; margin: 0 14px; text-decoration: none; font-size: 16px;">Features</a>
+            <a href="#upload" style="color: #666; margin: 0 14px; text-decoration: none; font-size: 16px;">Convert</a>
+            <a href="#contact" style="color: #666; margin: 0 14px; text-decoration: none; font-size: 16px;">Contact</a>
+        </div>
+        <div style="width: 100%; border-top: 1px solid #e5e7eb; margin-bottom: 0; margin-top: 8px;"></div>
+        <div style="font-size: 15px; color: #999; padding: 16px 0 0 0; width: 100%; text-align: center;">&copy; {{ year or 2024 }} AudioComic. All rights reserved.</div>
+    </div>
+</footer>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let selectedFile = null;
+
+    // Initialize file upload functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        
+        // Setup drag and drop
+        setupFileUpload(uploadArea);
+        
+        // File input change handler
+        fileInput.addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+        
+        // Click to upload (only in initial state and not on button)
+        uploadArea.addEventListener('click', function(e) {
+            // Only allow click to upload in initial state and if not clicking the button
+            if (document.getElementById('uploadInitialState').style.display !== 'none' && 
+                !e.target.classList.contains('btn-upload')) {
+                fileInput.click();
+            }
+        });
+    });
+
+    function selectFile(event) {
+        // Prevent event bubbling to avoid double-clicking
+        event.stopPropagation();
+        event.preventDefault();
+        
+        // Trigger file input
+        document.getElementById('fileInput').click();
+    }
+
+    function handleFileUpload(file) {
+        // Validate file
+        if (!file.name.toLowerCase().endsWith('.pdf')) {
+            showAlert('Please select a PDF file.', 'warning');
+            return;
+        }
+
+        if (file.size > 50 * 1024 * 1024) { // 50MB
+            showAlert('File size must be less than 50MB.', 'warning');
+            return;
+        }
+
+        selectedFile = file;
+        
+        // Update file info
+        document.getElementById('fileName').textContent = file.name;
+        document.getElementById('fileSize').textContent = formatFileSize(file.size);
+        
+        // Switch to file selected state
+        switchUploadState('fileSelected');
+    }
+
+    function switchUploadState(state) {
+        // Hide all states
+        document.getElementById('uploadInitialState').style.display = 'none';
+        document.getElementById('fileSelectedState').style.display = 'none';
+        document.getElementById('processingState').style.display = 'none';
+        
+        // Show the requested state
+        switch(state) {
+            case 'initial':
+                document.getElementById('uploadInitialState').style.display = 'flex';
+                document.getElementById('uploadArea').style.cursor = 'pointer';
+                break;
+            case 'fileSelected':
+                document.getElementById('fileSelectedState').style.display = 'flex';
+                document.getElementById('uploadArea').style.cursor = 'default';
+                break;
+            case 'processing':
+                document.getElementById('processingState').style.display = 'flex';
+                document.getElementById('uploadArea').style.cursor = 'default';
+                break;
+        }
+    }
+
+    function setupFileUpload(uploadArea) {
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            uploadArea.classList.add('dragover');
+        }
+
+        function unhighlight(e) {
+            uploadArea.classList.remove('dragover');
+        }
+
+        uploadArea.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        }
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    async function uploadFile() {
+        if (!selectedFile) {
+            showAlert('Please select a file first.', 'warning');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        
+        // Add selected language
+        const selectedLanguage = document.getElementById('languageSelect').value;
+        formData.append('preferred_language', selectedLanguage);
+
+        // Switch to processing state
+        switchUploadState('processing');
+
+        try {
+            const response = await fetch('/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || 'Upload failed');
+            }
+
+            const result = await response.json();
+            
+            // Redirect to reader
+            window.location.href = `/comic/${result.session_id}`;
+
+        } catch (error) {
+            showAlert('Upload failed: ' + error.message, 'danger');
+            // Switch back to file selected state on error
+            switchUploadState('fileSelected');
+        }
+    }
+
+    function updateLanguageInfo() {
+        const languageSelect = document.getElementById('languageSelect');
+        const selectedOption = languageSelect.options[languageSelect.selectedIndex];
+        const selectedLanguageName = selectedOption.text;
+        
+        document.getElementById('selectedLanguageName').textContent = selectedLanguageName;
+        
+        // Update status indicators (all languages are supported)
+        document.getElementById('translationStatus').textContent = '✓ Available';
+        document.getElementById('audioStatus').textContent = '✓ Available';
+    }
+
+    function showAlert(message, type) {
+        const alertContainer = document.getElementById('alertContainer');
+        const alert = document.createElement('div');
+        alert.className = `alert alert-${type}`;
+        alert.innerHTML = `
+            <i class="fas fa-${type === 'warning' ? 'exclamation-triangle' : type === 'danger' ? 'times-circle' : 'info-circle'}"></i>
+            ${message}
+        `;
+        alertContainer.appendChild(alert);
+        
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            if (alert.parentNode) {
+                alert.remove();
+            }
+        }, 5000);
+    }
+
+    function scrollToUpload() {
+        const uploadSection = document.querySelector('.upload-section');
+        uploadSection.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function showDemo() {
+        showAlert('Demo feature coming soon! Stay tuned for video demonstrations.', 'info');
+    }
+</script>
+{% endblock %}
